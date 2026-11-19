@@ -50,6 +50,10 @@ select mark_order_paid('UK-A4',1500);
 select pg_temp.check('paid creates tickets', (select count(*) from tickets)=1);
 select mark_order_paid('UK-A4',1500);
 select pg_temp.check('paying twice is idempotent', (select count(*) from tickets)=1);
+select pg_temp.check('ticket email can be claimed once', claim_ticket_email((select id from orders where reference='UK-A4')));
+select pg_temp.check('sent or in-progress email cannot be claimed twice', not claim_ticket_email((select id from orders where reference='UK-A4')));
+update ticket_email_deliveries set status='failed' where order_id=(select id from orders where reference='UK-A4');
+select pg_temp.check('failed ticket email can be retried', claim_ticket_email((select id from orders where reference='UK-A4')));
 
 -- products: shipping rules
 create temp table pv as select v.id vid, p.name from product_variants v join products p on p.id=v.product_id where p.name='Eye Tee' and v.size='M' and v.color='Black';
@@ -69,6 +73,7 @@ reset role;
 -- client cannot call server functions
 set role authenticated; select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 do $$ begin perform mark_order_paid('UK-P2',99999); perform pg_temp.check('client cannot call mark_order_paid', false); exception when insufficient_privilege then perform pg_temp.check('client cannot call mark_order_paid', true); end $$;
+do $$ begin perform claim_ticket_email((select id from orders where reference='UK-A4')); perform pg_temp.check('client cannot claim ticket email', false); exception when insufficient_privilege then perform pg_temp.check('client cannot claim ticket email', true); end $$;
 do $$ begin insert into orders(reference,email,name) values ('X','a@b.c','x'); perform pg_temp.check('client cannot insert orders', false); exception when others then perform pg_temp.check('client cannot insert orders', true); end $$;
 select pg_temp.check('guest sees own orders only', (select count(*) from orders)=1, 'n='||(select count(*) from orders)); 
 reset role;

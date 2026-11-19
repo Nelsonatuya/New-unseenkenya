@@ -2,6 +2,7 @@
 // so the page works even if the webhook is delayed, and it is safe to call repeatedly.
 import { admin, corsHeaders, json, orderView, paystackSecret } from "../_shared/common.ts";
 import { verifyTransaction } from "../_shared/paystack.ts";
+import { sendTicketEmail } from "../_shared/ticket-email.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -23,7 +24,16 @@ Deno.serve(async (req) => {
       }
       view = (await orderView(db, reference))!;
     }
-    return json(view);
+    let ticketEmailError = false;
+    if (view.status === "paid") {
+      try {
+        await sendTicketEmail(db, reference);
+      } catch (e) {
+        console.error("ticket email", e);
+        ticketEmailError = true;
+      }
+    }
+    return json({ ...view, ticket_email_error: ticketEmailError });
   } catch (e) {
     console.error(e);
     return json({ error: "Could not check the payment. Try again in a moment." }, 500);

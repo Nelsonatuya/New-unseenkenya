@@ -24,7 +24,7 @@ You need accounts with Supabase, Paystack (Kenya, KES) and a host for static sit
 ```bash
 supabase login
 supabase link --project-ref YOUR_PROJECT_REF
-supabase db push          # applies supabase/migrations/001 to 007
+supabase db push          # applies supabase/migrations/001 to 008
 ```
 No CLI? Paste each file from `supabase/migrations/` into the Supabase SQL editor, in numeric order.
 `005_seed_products.sql` adds a starter shop catalogue you can edit later.
@@ -38,14 +38,18 @@ In Supabase, Authentication:
 ### 3. Payments
 1. In Paystack, switch on M-Pesa and cards for KES. Use **test keys** first.
 2. Set the webhook URL (Settings > API Keys & Webhooks) to `https://YOUR_PROJECT_REF.supabase.co/functions/v1/paystack-webhook`.
-3. Deploy the functions and store the secrets:
+3. Configure Gmail ticket delivery. In Google Cloud, enable the Gmail API, create an OAuth client, and obtain a refresh token with the `https://www.googleapis.com/auth/gmail.send` scope for the Gmail account that will send tickets. The sender must be that account. Do not use the account password or put OAuth credentials in the frontend.
+4. Deploy the functions and store the secrets:
 ```bash
-supabase secrets set PAYSTACK_SECRET_KEY=sk_test_xxx SITE_URL=https://yourdomain.co.ke
+supabase secrets set PAYSTACK_SECRET_KEY=sk_test_xxx SITE_URL=https://unseenkenya.vercel.app
+supabase secrets set GMAIL_CLIENT_ID=your-client-id GMAIL_CLIENT_SECRET=your-client-secret GMAIL_REFRESH_TOKEN=your-refresh-token GMAIL_SENDER_EMAIL=youraccount@gmail.com
 supabase functions deploy checkout
 supabase functions deploy verify-payment
+supabase functions deploy ticket-details
 supabase functions deploy paystack-webhook --no-verify-jwt
 ```
-The secret key never goes in the front end.
+Apply the email-delivery migration with `supabase db push` before deploying the updated `verify-payment` and `paystack-webhook` functions. Paid orders with tickets receive one PDF containing a page and QR code for each ticket. Keep all Paystack and Google OAuth secrets in Supabase; never put them in the frontend or commit them.
+For a personal Gmail account, an OAuth app left in Google's **Testing** mode may have refresh tokens expire after seven days. Check the consent-screen publishing and verification requirements in Google Cloud before relying on this for ongoing email delivery. Gmail also enforces sending limits.
 
 ### 4. Front end
 ```bash
@@ -63,7 +67,7 @@ update public.profiles set role = 'admin' where id = (select id from auth.users 
 ```
 
 ### 6. Test before going live
-Use Paystack test mode: buy a ticket and a product, check that the order shows as paid in `/#admin`, the ticket QR appears on the confirmation page and under Account, and stock drops. Upload a photo from a second account and approve it from the host dashboard. Then swap in the live Paystack key (`supabase secrets set PAYSTACK_SECRET_KEY=sk_live_xxx`) and repeat once with a small real payment.
+Use Paystack test mode: buy a ticket and a product, check that the order shows as paid in `/#admin`, the ticket QR appears on the confirmation page and under Account, and the ticket PDF arrives by email. Upload a photo from a second account and approve it from the host dashboard. Then swap in the live Paystack key (`supabase secrets set PAYSTACK_SECRET_KEY=sk_live_xxx`) and repeat once with a small real payment.
 
 ## Tests
 ```bash
@@ -75,9 +79,9 @@ The database tests cover overselling, double payment, late payment, wrong amount
 ## Known limits and next steps
 - **Apple Pay and Google Pay** are not enabled; Paystack's Kenya checkout offers M-Pesa and card.
 - **Refunds** are done in the Paystack dashboard. Cancelling an event marks it cancelled but does not refund automatically. Orders where payment arrived after stock ran out are flagged `refund due` in Admin.
-- **Emails:** Paystack emails a receipt. Tickets are shown on the confirmation page and under Account; there is no ticket email yet. Adding one means calling an email service (for example Resend) from `_shared` once an order is paid.
+- **Emails:** Paystack emails a receipt; the configured Gmail account sends a PDF copy of the tickets after payment is confirmed. Configure the Gmail OAuth secrets in Supabase and keep the OAuth consent screen active.
 - **Place search** uses the free Nominatim service, which allows light use only. Before heavy traffic, point `VITE_GEOCODER_URL` at a Nominatim-compatible provider.
 - **Photo upload** shows a status per photo rather than a progress bar.
-- **Ticket scanning:** each ticket has a QR code and a check-in button under Host dashboard > Guests. A camera scanner is not built.
+- **Ticket scanning:** each ticket QR opens a verification page with the holder, event, ticket tier and price. Hosts can check guests in under Host dashboard > Guests; a camera scanner is not built.
 - **Rate limiting:** add Supabase or Cloudflare rate limits on the `checkout` function before launch to deter abuse.
 - The poster crops in `public/img` are low resolution. Replace them with real photography (keep the file names, or point events at uploaded covers).

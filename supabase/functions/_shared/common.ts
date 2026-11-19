@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 
 export const corsHeaders = {
   "Access-Control-Allow-Origin": Deno.env.get("SITE_URL") ?? "*",
@@ -34,7 +34,7 @@ export async function orderView(db: ReturnType<typeof admin>, reference: string)
   if (!order) return null;
   const [{ data: items }, { data: tickets }] = await Promise.all([
     db.from("order_items").select("kind,title,detail,unit_price_kes,qty").eq("order_id", order.id),
-    db.from("tickets").select("code,holder_name,event_id,events(title,starts_at,venue,town)").eq("order_id", order.id),
+    db.from("tickets").select("id,code,holder_name,event_id,events(title,starts_at,venue,town)").eq("order_id", order.id),
   ]);
   return {
     reference: order.reference, status: order.status, total_kes: order.total_kes, shipping_kes: order.shipping_kes,
