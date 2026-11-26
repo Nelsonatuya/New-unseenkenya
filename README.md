@@ -14,7 +14,8 @@ Front end: Vite + vanilla JS. Back end: Supabase (Postgres, Auth, Storage, Edge 
 | Payments | Paystack hosted checkout (M-Pesa STK push and card). Prices and stock are decided on the server. A signed webhook and a verify call confirm payment, then tickets are created. |
 | Overselling | Stock and tickets are reserved in one database transaction when checkout starts and released if payment fails or is not completed in 30 minutes. |
 | Map search | Place search (Nominatim) and a draggable pin when creating events. Event pages show the pin with directions. The events page has a map view that sorts by distance from a town you search. |
-| Admin | `/#admin` lets admins edit products, stock, photos, delivery fees and see orders. |
+| Host dashboard | Hosts manage events and review photos at `/#host`. Admins get additional Products, Categories, Orders and Delivery tabs in the same dashboard; `/#admin` opens the Products tab for compatibility. |
+| Permanent deletion | Admins can permanently delete gallery photos and shop products. Deleting a category also deletes all products in that category; historical order details are retained. |
 
 ## Setup (about 45 minutes)
 
