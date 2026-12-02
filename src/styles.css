@@ -63,8 +63,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 /* hero */
 .hero{position:relative;margin-top:calc(var(--navh)*-1);padding-top:var(--navh);overflow:hidden;min-height:min(86vh,760px);display:flex;align-items:center}
-.hero-bg{position:absolute;inset:0;background-size:cover;background-position:center 30%}
-.hero .wrap{position:relative;width:100%;padding-block:clamp(110px,16vh,170px) clamp(90px,12vh,130px);text-align:left}
+.hero-bg{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center 30%}
+.hero::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(10,10,11,.58),rgba(10,10,11,.28) 42%,rgba(10,10,11,.04) 78%),linear-gradient(0deg,rgba(10,10,11,.48),transparent 48%);pointer-events:none}
+.hero .wrap{position:relative;z-index:2;width:100%;padding-block:clamp(110px,16vh,170px) clamp(90px,12vh,130px);text-align:left}
 .hero h1{font-size:clamp(64px,9vw,128px);letter-spacing:-.065em;font-weight:700;line-height:.96}
 .hero .tag{font-family:var(--ui);font-size:clamp(18px,2vw,24px);font-weight:600;letter-spacing:.01em;margin-top:18px;color:var(--bone)}
 .hero .cta{display:flex;align-items:center;justify-content:flex-start;gap:28px;flex-wrap:wrap;margin-top:32px}

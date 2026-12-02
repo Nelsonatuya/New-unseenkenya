@@ -43,7 +43,7 @@ V.home = {
     keep(ph.data); return { ev: ev.data || [], ph: ph.data || [], pr: pr.data || [] };
   },
   html(d) {
-    return `<section class="hero" id="hero"><div class="hero-bg" style="background-image:url(/img/sun.jpg)"></div>
+    return `<section class="hero" id="hero"><div class="hero-bg" style="background-image:url('/img/pillars/Kenya%20at%20Golden%20Hour.png')"></div>
     <div class="wrap"><h1 class="rise">Unseen Kenya</h1><p class="tag rise" style="--i:1">Beyond what meets the eye.</p><div class="cta rise" style="--i:2"><a class="btn" href="#events">Explore events <span class="cta-arrow" aria-hidden="true">↗</span></a><a class="hero-link" href="#shop">Shop the collection <span aria-hidden="true">→</span></a></div></div></section>
     <section class="band"><div class="wrap"><div class="intro rise">
       <div class="intro-visual"><img src="/img/lion1.jpg" alt="A lion looking toward the light"><div class="intro-note"><span class="label">OUR POINT OF VIEW</span><strong>Discover. Connect. Belong.</strong></div></div>
