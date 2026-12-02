@@ -14,7 +14,8 @@ Front end: Vite + vanilla JS. Back end: Supabase (Postgres, Auth, Storage, Edge 
 | Payments | Paystack hosted checkout (M-Pesa STK push and card). Prices and stock are decided on the server. A signed webhook and a verify call confirm payment, then tickets are created. |
 | Overselling | Stock and tickets are reserved in one database transaction when checkout starts and released if payment fails or is not completed in 30 minutes. |
 | Map search | Place search (Nominatim) and a draggable pin when creating events. Event pages show the pin with directions. The events page has a map view that sorts by distance from a town you search. |
-| Admin | `/#admin` lets admins edit products, stock, photos, delivery fees and see orders. |
+| Host dashboard | Hosts manage events and review photos at `/#host`. Admins get additional Products, Categories, Orders and Delivery tabs in the same dashboard; `/#admin` opens the Products tab for compatibility. |
+| Permanent deletion | Admins can permanently delete gallery photos and shop products. Deleting a category also deletes all products in that category; historical order details are retained. |
 
 ## Setup (about 45 minutes)
 
@@ -50,6 +51,8 @@ supabase functions deploy paystack-webhook --no-verify-jwt
 ```
 Apply the email-delivery migration with `supabase db push` before deploying the updated `verify-payment` and `paystack-webhook` functions. Paid orders with tickets receive one PDF containing a page and QR code for each ticket. Keep all Paystack and Google OAuth secrets in Supabase; never put them in the frontend or commit them.
 For a personal Gmail account, an OAuth app left in Google's **Testing** mode may have refresh tokens expire after seven days. Check the consent-screen publishing and verification requirements in Google Cloud before relying on this for ongoing email delivery. Gmail also enforces sending limits.
+Set `SITE_URL` to the exact production site origin (not `localhost`); it is used for CORS and as the Paystack return URL. The checkout and payment-verification functions also accept local `http://localhost`/`http://127.0.0.1` development origins.
+The Paystack secret key and Gmail OAuth credentials belong in Supabase secrets, never in the front end or source control.
 
 ### 4. Front end
 ```bash

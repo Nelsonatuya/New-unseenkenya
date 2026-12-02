@@ -24,7 +24,10 @@ function pcard(p, i = 0) {
   const stock = (p.product_variants || []).reduce((a, v) => a + v.stock, 0);
   return `<article class="pcard rise" style="--i:${i}"><button style="display:block" data-go="product-${p.id}" aria-label="View ${esc(p.name)}">${pimg(p)}</button><div class="pb"><span class="label">${esc(p.category)}</span><h3>${esc(p.name)}</h3><div class="pf"><span class="price v">${kes(p.price_kes)}</span>${stock ? `<button class="btn sm" data-go="product-${p.id}">Choose</button>` : '<span class="pill">Sold out</span>'}</div>${stock && stock <= 5 ? `<span class="label v">Only ${stock} left</span>` : ''}</div></article>`;
 }
-function tile(p, i = 0) { return `<button class="tile rise" style="--i:${i % 6};height:${[180, 230, 270, 210][i % 4]}px" data-act="lb" data-id="${p.id}" aria-label="Open photo: ${esc(p.caption || 'Photo')}"><img src="${esc(imgUrl(p.path))}" alt="${esc(p.caption || 'Event photo')}" loading="lazy">${p.status === 'pending' ? '<span class="badge pill warn">Pending review</span>' : ''}<span class="cap">${esc(p.caption || '')}</span></button>`; }
+function tile(p, i = 0, allowDelete = false) {
+  const image = `<button class="tile rise" style="--i:${i % 6};height:${[180, 230, 270, 210][i % 4]}px" data-act="lb" data-id="${p.id}" aria-label="Open photo: ${esc(p.caption || 'Photo')}"><img src="${esc(imgUrl(p.path))}" alt="${esc(p.caption || 'Event photo')}" loading="lazy">${p.status === 'pending' ? '<span class="badge pill warn">Pending review</span>' : ''}<span class="cap">${esc(p.caption || '')}</span></button>`;
+  return allowDelete ? `<div class="tile-admin">${image}<button class="btn ghost sm tile-delete" data-act="photodelete" data-id="${p.id}">Delete photo</button></div>` : image;
+}
 const pageHead = (l, h, p = '') => `<div class="pagehead"><span class="label v">${l}</span><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div>`;
 const needSignIn = (t) => `<div class="wrap">${pageHead('Account', 'Sign in')}<div class="panel" style="max-width:520px"><p class="muted" style="margin-bottom:18px">${t}</p><button class="btn" data-act="signin">Sign in or create account</button></div></div>`;
 
@@ -40,16 +43,15 @@ V.home = {
     keep(ph.data); return { ev: ev.data || [], ph: ph.data || [], pr: pr.data || [] };
   },
   html(d) {
-    return `<section class="hero" id="hero"><div class="hero-bg" style="background-image:url(/img/sun.jpg)"></div><div class="hero-lit" style="background-image:url(/img/sun.jpg)"></div><div class="hero-fade"></div><img class="hero-mark" src="/img/logo.png" alt="">
-    <div class="wrap"><span class="label v rise">Nature is our setting, medium &amp; foundation</span><h1 class="rise" style="--i:1;margin-top:18px">Unseen Kenya</h1><div class="rule rise" style="--i:2"><i></i></div><p class="tag rise" style="--i:3">Beyond what meets the eye.</p><div class="cta rise" style="--i:4"><a class="btn" href="#events">Discover events</a><a class="btn ghost" href="#shop">Shop the collection</a></div><p class="label hint rise" style="--i:5">Move your cursor to look closer</p></div></section>
+    return `<section class="hero" id="hero"><div class="hero-bg" style="background-image:url(/img/sun.jpg)"></div>
+    <div class="wrap"><h1 class="rise">Unseen Kenya</h1><p class="tag rise" style="--i:1">Beyond what meets the eye.</p><div class="cta rise" style="--i:2"><a class="btn" href="#events">Explore events <span class="cta-arrow" aria-hidden="true">↗</span></a><a class="hero-link" href="#shop">Shop the collection <span aria-hidden="true">→</span></a></div></div></section>
     <section class="band"><div class="wrap intro rise"><span class="label v">Who we are</span><p><b>Unseen Kenya</b> is a platform built on the belief that there is more to Kenya than what we have grown accustomed to seeing. Rooted in nature, we uncover the country through its people, culture, creativity, food, fashion, music, communities, hidden gems and the natural world, with experiences that bring people together and invite us to see Kenya from a different lens.</p></div></section>
     <section class="band" style="padding-top:0"><div class="wrap"><div class="sechead"><div><span class="label v">Ten ways in</span><h2>The pillars</h2></div><span class="muted" style="max-width:340px">Pick a lens. Each one opens the events that explore it.</span></div><div class="pillars">${PILLARS.map(([n, k, t], i) => `<button class="pillar rise" style="--i:${i}" data-act="pillar" data-p="${n}"><img src="/img/${k}.jpg" alt="" loading="lazy"><span>${ico(n)}</span><div><h3>${n}</h3><span>${t}</span></div></button>`).join('')}</div></div></section>
     <section class="band" style="padding-top:0"><div class="wrap"><div class="sechead"><div><span class="label v">Coming up</span><h2>Upcoming events</h2></div><a class="link" href="#events">See all</a></div>${d.ev.length ? `<div class="hscroll">${d.ev.map((e, i) => ecard(e, i)).join('')}</div>` : empty(isAdmin() ? 'No events are listed yet. Be the first to host one.' : 'No events are listed yet.', isAdmin() ? '<a class="btn" href="#create">Create an event</a>' : '')}</div></section>
     ${d.ph.length ? `<section class="band" style="padding-top:0"><div class="wrap"><div class="sechead"><div><span class="label v">From the community</span><h2>Seen, at last</h2></div><a class="link" href="#gallery">Open the gallery</a></div><div class="masonry">${d.ph.map((p, i) => tile(p, i)).join('')}</div></div></section>` : ''}
     ${d.pr.length ? `<section class="band" style="padding-top:0"><div class="wrap"><div class="sechead"><div><span class="label v">The collection</span><h2>Wear the eye</h2></div><a class="link" href="#shop">Shop everything</a></div><div class="pgrid">${d.pr.map((p, i) => pcard(p, i)).join('')}</div></div></section>` : ''}
     ${isAdmin() ? `<section class="band" style="padding-top:0"><div class="wrap"><div class="hostband"><div><span class="label v">Host with us</span><h2 style="margin:14px 0 20px">Bring your corner of Kenya to the table</h2><div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="#create">Create an event</a><a class="btn ghost" href="#host">Host dashboard</a></div></div><ul><li>Build a listing in five short steps</li><li>Sell tickets with M-Pesa or card</li><li>Collect photos from your guests</li><li>Sell merchandise alongside your tickets</li></ul></div></div></section>` : ''}`;
-  },
-  mount() { const h = $('#hero'); h?.addEventListener('pointermove', e => { const r = h.getBoundingClientRect(); h.style.setProperty('--mx', (e.clientX - r.left) + 'px'); h.style.setProperty('--my', (e.clientY - r.top) + 'px'); }); }
+  }
 };
 V.about = { async load() { return {}; }, html: () => `<div class="wrap">${pageHead('About', 'Unseen Kenya')}<div class="about2"><div><p class="label" style="margin-bottom:18px">Nature is our setting, medium &amp; foundation</p><p style="font-family:var(--display);font-size:clamp(24px,3vw,34px);line-height:1.35">Unseen Kenya is a platform built on the belief that there is more to Kenya than what we have grown accustomed to seeing. Rooted in nature as our setting, medium and foundation, we seek to uncover Kenya through its people, culture, creativity, food, fashion, music, communities, hidden gems and the natural world, creating meaningful experiences that bring people together, inspire discovery and invite us to see and experience Kenya from a different lens.</p><p class="label" style="margin-top:30px;letter-spacing:.4em">Discover. Connect. Belong.</p><div style="display:flex;gap:12px;margin-top:28px;flex-wrap:wrap"><a class="btn" href="#events">Find an event</a>${isAdmin() ? '<a class="btn ghost" href="#create">Host one</a>' : ''}</div></div><img src="/img/bird.jpg" alt="A hornbill in the trees"></div><div style="height:80px"></div></div>` };
 
@@ -132,8 +134,8 @@ V.gallery = {
     const g = GF; V.gallery._ev = d.ev; V.gallery._pillars = Object.fromEntries(d.ev.map(e => [e.id, e.pillar]));
     const list = d.ph.filter(p => g.pillar === 'All' || p.pillar === g.pillar);
     let body = empty('No photos here yet.');
-    if (list.length && g.mode === 'latest') body = `<div class="masonry">${list.map((p, i) => tile(p, i)).join('')}</div>`;
-    else if (list.length) { const groups = {}; list.forEach(p => (groups[g.mode === 'event' ? (p.events?.title || 'Other') : (p.pillar || 'Other')] ||= []).push(p)); body = Object.entries(groups).map(([k, v]) => `<h3 style="font-size:30px;margin:30px 0 16px">${esc(k)} <span class="label">${v.length}</span></h3><div class="masonry">${v.map((p, i) => tile(p, i)).join('')}</div>`).join(''); }
+    if (list.length && g.mode === 'latest') body = `<div class="masonry">${list.map((p, i) => tile(p, i, isAdmin())).join('')}</div>`;
+    else if (list.length) { const groups = {}; list.forEach(p => (groups[g.mode === 'event' ? (p.events?.title || 'Other') : (p.pillar || 'Other')] ||= []).push(p)); body = Object.entries(groups).map(([k, v]) => `<h3 style="font-size:30px;margin:30px 0 16px">${esc(k)} <span class="label">${v.length}</span></h3><div class="masonry">${v.map((p, i) => tile(p, i, isAdmin())).join('')}</div>`).join(''); }
     return `<div class="wrap">${pageHead('Gallery', 'Seen, at last', 'Photos from the people who were there. Add yours and tag the event it belongs to.')}
     <div class="panel" style="margin-bottom:36px" id="upbox"><div class="sechead" style="margin-bottom:18px"><h2 style="font-size:32px">Add your photos</h2><span class="muted" style="font-size:13px">New uploads wait for host approval before they appear publicly.</span></div>${S.user ? uploaderHTML('gal') : `<p class="muted" style="margin-bottom:16px">Sign in to add photos so hosts can credit and approve them.</p><button class="btn" data-act="signin">Sign in</button>`}</div>
     <div class="toolbar"><div class="chips">${['All', ...PNAMES].map(p => `<button class="chip ${g.pillar === p ? 'on' : ''}" data-act="gpillar" data-p="${p}">${p}</button>`).join('')}</div><div class="seg" role="group" aria-label="Grouping">${[['latest', 'Latest'], ['event', 'By event'], ['pillar', 'By pillar']].map(([v, t]) => `<button class="${g.mode === v ? 'on' : ''}" data-act="gmode" data-v="${v}">${t}</button>`).join('')}</div></div>${body}<div style="height:60px"></div></div>`;
@@ -286,8 +288,8 @@ V.ticket = {
     const event = d.event, date = event?.starts_at ? DP(event.starts_at) : null;
     return `<div class="wrap" style="max-width:680px;padding-block:60px 80px"><span class="label v">${d.checked_in_at ? 'Already checked in' : 'Ticket verified'}</span><h1 style="font-size:clamp(40px,7vw,72px);margin:12px 0 24px">${esc(event?.title || 'Event ticket')}</h1><div class="panel">
       <div class="sumline"><span class="muted">Ticket holder</span><b>${esc(d.holder_name || 'Guest')}</b></div>
-      <div class="sumline"><span class="muted">Ticket type</span><b>${esc(d.tier_name)}</b></div>
-      <div class="sumline"><span class="muted">Price</span><b>${kes(d.price_kes)}</b></div>
+      <div class="sumline"><span class="muted">Ticket type</span><b>${esc(d.tier_name || 'Admission')}</b></div>
+      <div class="sumline"><span class="muted">Price</span><b>${kes(d.price_kes ?? 0)}</b></div>
       ${date ? `<div class="sumline"><span class="muted">Date and time</span><b>${date.w} ${date.d} ${date.m} · ${date.t}</b></div>` : ''}
       ${event?.venue ? `<div class="sumline"><span class="muted">Venue</span><b>${esc(event.venue)}${event.town ? ', ' + esc(event.town) : ''}</b></div>` : ''}
       <div class="sumline"><span class="muted">Ticket code</span><code>${esc(d.code)}</code></div>
@@ -400,25 +402,51 @@ act({
 });
 
 /* ---------- host dashboard ---------- */
+const HD = { tab: 'events' }, AD = { edit: null };
 V.host = {
   async load() {
     if (!S.user) return null;
     let q = sb.from('events').select(EVQ).order('starts_at', { ascending: false }); if (!isAdmin()) q = q.eq('host_id', S.user.id);
-    const [ev, st, ph] = await Promise.all([q, sb.rpc('my_event_stats'), sb.from('photos').select('*, events(title,host_id)').eq('status', 'pending').order('created_at')]);
+    const [ev, st, ph, products, orders, settings] = await Promise.all([
+      q,
+      sb.rpc('my_event_stats'),
+      sb.from('photos').select('*, events(title,host_id)').eq('status', 'pending').order('created_at'),
+      isAdmin() ? sb.from('products').select('*, product_variants(*)').order('sort') : Promise.resolve({ data: [] }),
+      isAdmin() ? sb.from('orders').select('*, order_items(title,detail,qty)').order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
+      isAdmin() ? sb.from('settings').select('*') : Promise.resolve({ data: [] }),
+    ]);
     keep(ph.data); const stats = Object.fromEntries((st.data || []).map(s => [s.event_id, s]));
-    return { ev: ev.data || [], stats, pend: (ph.data || []).filter(p => p.events && (isAdmin() || p.events.host_id === S.user.id)) };
+    return {
+      ev: ev.data || [], stats,
+      pend: (ph.data || []).filter(p => p.events && (isAdmin() || p.events.host_id === S.user.id)),
+      p: products.data || [], o: orders.data || [],
+      s: Object.fromEntries((settings.data || []).map(x => [x.key, x.value])),
+    };
   },
   html(d) {
     if (!d) return needSignIn('Sign in to manage your events.');
+    if (!isAdmin() && !['events', 'photos'].includes(HD.tab)) HD.tab = 'events';
     const tp = Object.values(d.stats).reduce((a, s) => a + s.tickets_paid, 0), rv = Object.values(d.stats).reduce((a, s) => a + s.revenue_kes, 0);
-    return `<div class="wrap">${pageHead('Host dashboard', 'Your events')}<div class="stats"><div><span class="label">Events</span><b>${d.ev.filter(e => e.status !== 'cancelled').length}</b></div><div><span class="label">Tickets sold</span><b>${tp}</b></div><div><span class="label">Revenue</span><b style="color:var(--volt)">${kes(rv)}</b></div><div><span class="label">Photos to review</span><b>${d.pend.length}</b></div></div>
-    <div class="sechead" style="margin-bottom:16px"><h2 style="font-size:34px">Events</h2>${isAdmin() ? '<a class="btn sm" href="#create" data-act="newevent">New event</a>' : ''}</div>
-    ${d.ev.length ? `<div class="tablewrap"><table><thead><tr><th>Event</th><th>Date</th><th>Sold</th><th>Revenue</th><th>Actions</th></tr></thead><tbody>${d.ev.map(e => { const s = d.stats[e.id] || { tickets_paid: 0, revenue_kes: 0, capacity: 0 }, cap = s.capacity || 1; return `<tr><td><b>${esc(e.title)}</b><br><span class="muted" style="font-size:12px">${esc(e.town)} ${e.status === 'cancelled' ? '· <span style="color:var(--volt)">Cancelled</span>' : e.status === 'unlisted' ? '· Unlisted' : ''}</span></td><td class="tnum">${longDate(e.starts_at)}</td><td class="tnum">${s.tickets_paid} / ${s.capacity}<div class="prog"><i style="width:${Math.min(100, s.tickets_paid / cap * 100)}%"></i></div></td><td class="tnum">${kes(s.revenue_kes)}</td><td><div class="rowacts"><button class="btn ghost sm" data-go="event-${e.id}">View</button><button class="btn ghost sm" data-act="attendees" data-id="${e.id}">Guests</button><button class="btn ghost sm" data-go="edit-${e.id}">Edit</button>${isAdmin() ? `<button class="btn ghost sm" data-act="dup" data-id="${e.id}">Duplicate</button>` : ''}${e.status === 'published' ? HU === e.id ? `<button class="btn sm" data-act="unlistyes" data-id="${e.id}">Confirm remove</button><button class="btn ghost sm" data-act="unlistno">Keep listed</button>` : `<button class="btn ghost sm" data-act="unlist" data-id="${e.id}">Remove from list</button>` : e.status === 'unlisted' ? `<button class="btn ghost sm" data-act="relist" data-id="${e.id}">Restore listing</button>` : ''}${e.status === 'cancelled' ? '' : HC === e.id ? `<button class="btn sm" data-act="cancelyes" data-id="${e.id}">Confirm cancel</button><button class="btn ghost sm" data-act="cancelno">Keep</button>` : `<button class="btn ghost sm" data-act="cancel" data-id="${e.id}">Cancel</button>`}</div></td></tr>`; }).join('')}</tbody></table></div>` : isAdmin() ? empty('You have not created an event yet.', '<a class="btn" href="#create">Create your first event</a>') : empty('No events are assigned to your account yet.')}
-    <h2 style="font-size:34px;margin:50px 0 16px">Photo moderation <span class="label">${d.pend.length} waiting</span></h2>${d.pend.length ? `<div class="modgrid">${d.pend.map(p => `<div class="mod"><img src="${esc(imgUrl(p.path))}" alt="${esc(p.caption || '')}"><div><span>${esc(p.caption || 'No caption')}</span><span class="muted" style="font-size:12px">${esc(p.events?.title || '')}</span><div style="display:flex;gap:8px"><button class="btn sm" data-act="approve" data-id="${p.id}">Approve</button><button class="btn ghost sm" data-act="remove" data-id="${p.id}">Remove</button></div></div></div>`).join('')}</div>` : `<div class="empty panel"><p>Nothing to review. New uploads from guests land here first.</p></div>`}${isAdmin() ? '<p style="margin-top:40px"><a class="link" href="#admin">Open admin: products and orders</a></p>' : ''}<div style="height:70px"></div></div>`;
+    const tabs = [['events', 'Events'], ['photos', `Photo review · ${d.pend.length}`], ...(isAdmin() ? [['products', 'Products'], ['categories', 'Categories'], ['orders', 'Orders'], ['delivery', 'Delivery']] : [])];
+    let body;
+    if (HD.tab === 'events') body = `<div class="sechead" style="margin-bottom:16px"><h2 style="font-size:34px">Events</h2>${isAdmin() ? '<a class="btn sm" href="#create" data-act="newevent">New event</a>' : ''}</div>
+      ${d.ev.length ? `<div class="tablewrap"><table><thead><tr><th>Event</th><th>Date</th><th>Sold</th><th>Revenue</th><th>Actions</th></tr></thead><tbody>${d.ev.map(e => { const s = d.stats[e.id] || { tickets_paid: 0, revenue_kes: 0, capacity: 0 }, cap = s.capacity || 1; return `<tr><td><b>${esc(e.title)}</b><br><span class="muted" style="font-size:12px">${esc(e.town)} ${e.status === 'cancelled' ? '· <span style="color:var(--volt)">Cancelled</span>' : e.status === 'unlisted' ? '· Unlisted' : ''}</span></td><td class="tnum">${longDate(e.starts_at)}</td><td class="tnum">${s.tickets_paid} / ${s.capacity}<div class="prog"><i style="width:${Math.min(100, s.tickets_paid / cap * 100)}%"></i></div></td><td class="tnum">${kes(s.revenue_kes)}</td><td><div class="rowacts"><button class="btn ghost sm" data-go="event-${e.id}">View</button><button class="btn ghost sm" data-act="attendees" data-id="${e.id}">Guests</button><button class="btn ghost sm" data-go="edit-${e.id}">Edit</button>${isAdmin() ? `<button class="btn ghost sm" data-act="dup" data-id="${e.id}">Duplicate</button>` : ''}${e.status === 'published' ? HU === e.id ? `<button class="btn sm" data-act="unlistyes" data-id="${e.id}">Confirm remove</button><button class="btn ghost sm" data-act="unlistno">Keep listed</button>` : `<button class="btn ghost sm" data-act="unlist" data-id="${e.id}">Remove from list</button>` : e.status === 'unlisted' ? `<button class="btn ghost sm" data-act="relist" data-id="${e.id}">Restore listing</button>` : ''}${e.status === 'cancelled' ? '' : HC === e.id ? `<button class="btn sm" data-act="cancelyes" data-id="${e.id}">Confirm cancel</button><button class="btn ghost sm" data-act="cancelno">Keep</button>` : `<button class="btn ghost sm" data-act="cancel" data-id="${e.id}">Cancel</button>`}</div></td></tr>`; }).join('')}</tbody></table></div>` : isAdmin() ? empty('You have not created an event yet.', '<a class="btn" href="#create">Create your first event</a>') : empty('No events are assigned to your account yet.')}`;
+    else if (HD.tab === 'photos') body = `<section><div class="sechead" style="margin-bottom:16px"><h2 style="font-size:34px">Photo moderation</h2><span class="label">${d.pend.length} waiting</span></div>${d.pend.length ? `<div class="modgrid">${d.pend.map(p => `<div class="mod"><img src="${esc(imgUrl(p.path))}" alt="${esc(p.caption || '')}"><div><span>${esc(p.caption || 'No caption')}</span><span class="muted" style="font-size:12px">${esc(p.events?.title || '')}</span><div style="display:flex;gap:8px"><button class="btn sm" data-act="approve" data-id="${p.id}">Approve</button><button class="btn ghost sm" data-act="remove" data-id="${p.id}">Remove</button></div></div></div>`).join('')}</div>` : `<div class="empty panel"><p>Nothing to review. New uploads from guests land here first.</p></div>`}</section>`;
+    else if (HD.tab === 'products') body = AD.edit ? prodForm(AD.edit) : `<div class="sechead" style="margin-bottom:16px"><div><h2 style="font-size:34px">Products</h2><span class="muted">${d.p.length} products</span></div><button class="btn sm" data-act="padmin" data-id="">New product</button></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody>${d.p.map(p => `<tr><td><b>${esc(p.name)}</b><br><span class="muted" style="font-size:12px">${esc(p.category)}</span></td><td class="tnum">${kes(p.price_kes)}</td><td class="tnum">${p.product_variants.reduce((a, v) => a + v.stock, 0)}</td><td><span class="pill ${p.active ? '' : 'warn'}">${p.active ? 'Live' : 'Hidden'}</span></td><td><div class="rowacts"><button class="btn ghost sm" data-act="padmin" data-id="${p.id}">Edit</button><button class="btn ghost sm" data-act="pdelete" data-id="${p.id}">Delete</button></div></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No products yet.</td></tr>'}</tbody></table></div>`;
+    else if (HD.tab === 'categories') {
+      const cats = [...new Set(d.p.map(p => p.category))].sort((a, b) => a.localeCompare(b));
+      body = `<div class="sechead" style="margin-bottom:16px"><div><h2 style="font-size:34px">Categories</h2><span class="muted">Deleting a category permanently deletes every product in it.</span></div></div>${cats.length ? `<div class="tablewrap"><table><thead><tr><th>Category</th><th>Products</th><th>Actions</th></tr></thead><tbody>${cats.map(c => { const count = d.p.filter(p => p.category === c).length; return `<tr><td><b>${esc(c)}</b></td><td>${count}</td><td><button class="btn ghost sm" data-act="cdelete" data-category="${esc(c)}" data-count="${count}">Delete category and products</button></td></tr>`; }).join('')}</tbody></table></div>` : `<div class="empty panel"><p>No categories to manage yet.</p></div>`}`;
+    }
+    else if (HD.tab === 'orders') body = `<div class="sechead" style="margin-bottom:16px"><h2 style="font-size:34px">Orders</h2><span class="muted">Latest 100 orders</span></div><div class="tablewrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr></thead><tbody>${d.o.map(o => `<tr><td class="tnum">${esc(o.reference)}<br><span class="muted" style="font-size:12px">${longDate(o.created_at)}</span></td><td>${esc(o.name)}<br><span class="muted" style="font-size:12px">${esc(o.email)} · ${esc(o.phone || '')}</span>${o.delivery_method === 'ship' ? `<br><span class="muted" style="font-size:12px">Ship: ${esc(o.delivery_town)}, ${esc(o.delivery_address)}</span>` : o.delivery_method === 'pickup' ? '<br><span class="muted" style="font-size:12px">Event pickup</span>' : ''}</td><td>${o.order_items.map(i => `${esc(i.title)} (${esc(i.detail || '')}) × ${i.qty}`).join('<br>')}</td><td class="tnum">${kes(o.total_kes)}</td><td><span class="pill ${o.status === 'paid' ? '' : o.status === 'refund_due' ? 'warn' : 'v'}">${esc(o.status.replace('_', ' '))}</span>${o.note ? `<br><span class="muted" style="font-size:11px">${esc(o.note)}</span>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">No orders yet.</td></tr>'}</tbody></table></div>`;
+    else body = `<div class="sechead" style="margin-bottom:16px"><h2 style="font-size:34px">Delivery settings</h2></div><form id="setform" class="panel form" style="max-width:480px"><div class="field"><label for="s-fee">Delivery fee (KES)</label><input type="number" id="s-fee" min="0" value="${d.s.shipping_fee_kes}"></div><div class="field"><label for="s-free">Free delivery over (KES)</label><input type="number" id="s-free" min="0" value="${d.s.free_shipping_over_kes}"></div><button class="btn">Save settings</button></form>`;
+    return `<div class="wrap">${pageHead('Host dashboard', isAdmin() ? 'Manage events, photos and your shop' : 'Your events')}<div class="stats"><div><span class="label">Events</span><b>${d.ev.filter(e => e.status !== 'cancelled').length}</b></div><div><span class="label">Tickets sold</span><b>${tp}</b></div><div><span class="label">Revenue</span><b style="color:var(--volt)">${kes(rv)}</b></div><div><span class="label">Photos to review</span><b>${d.pend.length}</b></div></div><div class="tabs" role="tablist" aria-label="Dashboard sections">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${HD.tab === k}" class="${HD.tab === k ? 'on' : ''}" data-act="hdtab" data-t="${k}">${t}</button>`).join('')}</div>${body}<div style="height:70px"></div></div>`;
   }
 };
+V.host.openAdmin = () => { if (isAdmin()) HD.tab = 'products'; };
+V.admin = V.host;
 let HC = null, HU = null;
 act({
+  hdtab: el => { const allowed = ['events', 'photos', ...(isAdmin() ? ['products', 'categories', 'orders', 'delivery'] : [])]; if (!allowed.includes(el.dataset.t)) return; HD.tab = el.dataset.t; AD.edit = null; repaint(); },
   newevent: () => { DR = blank(); step = 1; errs = {}; }, cancel: el => { HU = null; HC = el.dataset.id; repaint(); }, cancelno: () => { HC = null; repaint(); },
   unlist: el => { HC = null; HU = el.dataset.id; repaint(); }, unlistno: () => { HU = null; repaint(); },
   unlistyes: async el => { const { error } = await sb.from('events').update({ status: 'unlisted' }).eq('id', el.dataset.id); HU = null; toast(error ? error.message : 'Event removed from public listings. Its page and records are retained.'); render(); },
@@ -426,6 +454,25 @@ act({
   cancelyes: async el => { const { error } = await sb.from('events').update({ status: 'cancelled' }).eq('id', el.dataset.id); HC = null; toast(error ? error.message : 'Event cancelled. Refund ticket holders from your Paystack dashboard.'); render(); },
   approve: async el => { const { error } = await sb.from('photos').update({ status: 'approved' }).eq('id', el.dataset.id); toast(error ? error.message : 'Photo approved'); render(); },
   remove: async el => { const { error } = await sb.from('photos').update({ status: 'removed' }).eq('id', el.dataset.id); toast(error ? error.message : 'Photo removed'); render(); },
+  photodelete: async el => {
+    if (!isAdmin()) return toast('Only an admin can permanently delete gallery photos.');
+    const p = photoCache[el.dataset.id];
+    if (!p) return toast('This photo is no longer available. Reload the gallery and try again.');
+    if (!confirm('Permanently delete this photo and its uploaded file? This cannot be undone.')) return;
+    let rowDeleted = false;
+    try {
+      const { error } = await sb.from('photos').delete().eq('id', p.id);
+      if (error) return toast(error.message);
+      rowDeleted = true; delete photoCache[p.id];
+      const { error: storageError } = await sb.storage.from('media').remove([p.path]);
+      if (storageError) toast(`Photo removed from the gallery, but its file could not be deleted: ${storageError.message}`);
+      else toast('Photo permanently deleted');
+      render();
+    } catch (error) {
+      toast(rowDeleted ? `Photo removed from the gallery, but its file could not be deleted: ${error.message}` : `Could not delete the photo: ${error.message}`);
+      if (rowDeleted) render();
+    }
+  },
   dup: async el => { const { data: e } = await sb.from('events').select(EVQ).eq('id', el.dataset.id).single(); const { data: n, error } = await sb.from('events').insert({ host_id: S.user.id, host_name: e.host_name, title: e.title + ' (copy)', pillar: e.pillar, description: e.description, starts_at: new Date(new Date(e.starts_at).getTime() + 7 * 864e5).toISOString(), venue: e.venue, town: e.town, lat: e.lat, lng: e.lng, cover_path: e.cover_path }).select('id').single(); if (error) return toast(error.message); await sb.from('ticket_tiers').insert(e.ticket_tiers.map((t, i) => ({ event_id: n.id, name: t.name, price_kes: t.price_kes, quantity: t.quantity, sort: i }))); toast('Duplicated one week later. Edit to change the date.'); go('edit-' + n.id); },
   attendees: async el => {
     const { data } = await sb.from('tickets').select('id,code,holder_name,checked_in_at').eq('event_id', el.dataset.id).order('created_at'); const m = $('#modal');
@@ -435,19 +482,6 @@ act({
   'modal-close': () => $('#modal').classList.remove('open'),
 });
 
-/* ---------- admin ---------- */
-const AD = { tab: 'products', edit: null };
-V.admin = {
-  async load() { if (!isAdmin()) return null; const [p, o, s] = await Promise.all([sb.from('products').select('*, product_variants(*)').order('sort'), sb.from('orders').select('*, order_items(title,detail,qty)').order('created_at', { ascending: false }).limit(100), sb.from('settings').select('*')]); return { p: p.data || [], o: o.data || [], s: Object.fromEntries((s.data || []).map(x => [x.key, x.value])) }; },
-  html(d) {
-    if (!d) return `<div class="wrap">${pageHead('Admin', 'Restricted')}<div class="panel"><p class="muted">This area is for site admins. Make your account an admin in Supabase (see the README).</p></div></div>`;
-    const e = AD.edit, tabs = [['products', 'Products'], ['orders', 'Orders'], ['settings', 'Delivery']];
-    const body = AD.tab === 'products' ? (e ? prodForm(e) : `<div class="sechead" style="margin-bottom:16px"><span class="muted">${d.p.length} products</span><button class="btn sm" data-act="padmin" data-id="">New product</button></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody>${d.p.map(p => `<tr><td><b>${esc(p.name)}</b><br><span class="muted" style="font-size:12px">${esc(p.category)}</span></td><td class="tnum">${kes(p.price_kes)}</td><td class="tnum">${p.product_variants.reduce((a, v) => a + v.stock, 0)}</td><td><span class="pill ${p.active ? '' : 'warn'}">${p.active ? 'Live' : 'Hidden'}</span></td><td><button class="btn ghost sm" data-act="padmin" data-id="${p.id}">Edit</button></td></tr>`).join('')}</tbody></table></div>`)
-      : AD.tab === 'orders' ? `<div class="tablewrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr></thead><tbody>${d.o.map(o => `<tr><td class="tnum">${esc(o.reference)}<br><span class="muted" style="font-size:12px">${longDate(o.created_at)}</span></td><td>${esc(o.name)}<br><span class="muted" style="font-size:12px">${esc(o.email)} · ${esc(o.phone || '')}</span>${o.delivery_method === 'ship' ? `<br><span class="muted" style="font-size:12px">Ship: ${esc(o.delivery_town)}, ${esc(o.delivery_address)}</span>` : o.delivery_method === 'pickup' ? '<br><span class="muted" style="font-size:12px">Event pickup</span>' : ''}</td><td>${o.order_items.map(i => `${esc(i.title)} (${esc(i.detail || '')}) × ${i.qty}`).join('<br>')}</td><td class="tnum">${kes(o.total_kes)}</td><td><span class="pill ${o.status === 'paid' ? '' : o.status === 'refund_due' ? 'warn' : 'v'}">${esc(o.status.replace('_', ' '))}</span>${o.note ? `<br><span class="muted" style="font-size:11px">${esc(o.note)}</span>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">No orders yet.</td></tr>'}</tbody></table></div>`
-        : `<form id="setform" class="panel form" style="max-width:480px"><div class="field"><label for="s-fee">Delivery fee (KES)</label><input type="number" id="s-fee" min="0" value="${d.s.shipping_fee_kes}"></div><div class="field"><label for="s-free">Free delivery over (KES)</label><input type="number" id="s-free" min="0" value="${d.s.free_shipping_over_kes}"></div><button class="btn">Save</button></form>`;
-    return `<div class="wrap">${pageHead('Admin', 'Shop &amp; orders')}<div class="tabs">${tabs.map(([k, t]) => `<button class="${AD.tab === k ? 'on' : ''}" data-act="adtab" data-t="${k}">${t}</button>`).join('')}</div>${body}<div style="height:70px"></div></div>`;
-  }
-};
 const prodForm = p => `<form id="prodform" class="panel form"><div class="row2"><div class="field"><label for="pf-name">Name</label><input type="text" id="pf-name" value="${esc(p.name)}" required></div><div class="field"><label for="pf-cat">Category</label><input type="text" id="pf-cat" value="${esc(p.category)}" placeholder="Apparel, Bags, Prints"></div></div><div class="field"><label for="pf-desc">Description</label><textarea id="pf-desc">${esc(p.description)}</textarea></div>
 <div class="row2"><div class="field"><label for="pf-price">Price (KES)</label><input type="number" id="pf-price" min="0" value="${p.price_kes}"></div><div class="field"><label for="pf-shape">Placeholder shape (when no photo)</label><select id="pf-shape">${Object.keys(SH).map(s => `<option ${p.shape === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div>
 <div class="field"><label for="pf-img">Product photo</label><input type="file" id="pf-img" accept="image/*">${p.image_path ? `<img src="${esc(imgUrl(p.image_path))}" alt="" style="width:120px;margin-top:8px">` : ''}</div><label class="toggle"><input type="checkbox" id="pf-active" ${p.active ? 'checked' : ''}><i></i><span>Show in the shop</span></label>
@@ -455,12 +489,37 @@ const prodForm = p => `<form id="prodform" class="panel form"><div class="row2">
 <p class="err" id="pferr" role="alert"></p><div style="display:flex;gap:12px"><button class="btn">Save product</button><button type="button" class="btn ghost" data-act="padmin-close">Cancel</button></div></form>`;
 const varRow = (v, i) => `<div class="tierrow" data-v="${i}" data-vid="${v.id || ''}"><div class="field"><label>Size</label><input type="text" class="v-size" value="${esc(v.size)}" placeholder="M"></div><div class="field"><label>Colour</label><input type="text" class="v-color" value="${esc(v.color)}" placeholder="Black"></div><div class="field"><label>Stock</label><input type="number" class="v-stock" min="0" value="${v.stock}"></div><button type="button" class="mini" style="height:46px;width:40px" data-act="rmvar" aria-label="Remove">✕</button></div>`;
 act({
-  adtab: el => { AD.tab = el.dataset.t; AD.edit = null; repaint(); },
-  padmin: el => { const id = el.dataset.id; AD.edit = id ? V.admin._d.p.find(p => p.id === id) : { name: '', category: '', description: '', price_kes: 0, shape: 'tee', active: true, product_variants: [{ size: 'One size', color: 'Black', stock: 0 }] }; repaint(); }, 'padmin-close': () => { AD.edit = null; repaint(); },
+  padmin: el => { const id = el.dataset.id; AD.edit = id ? V.host._d.p.find(p => p.id === id) : { name: '', category: '', description: '', price_kes: 0, shape: 'tee', active: true, product_variants: [{ size: 'One size', color: 'Black', stock: 0 }] }; repaint(); }, 'padmin-close': () => { AD.edit = null; repaint(); },
   addvar: () => $('#vars').insertAdjacentHTML('beforeend', varRow({ size: '', color: '', stock: 0 }, Date.now())), rmvar: el => el.closest('.tierrow').remove(),
+  pdelete: async el => {
+    const p = V.host._d.p.find(x => x.id === el.dataset.id);
+    if (!p || !confirm(`Permanently delete "${p.name}" and its variants? Existing order history will be retained. This cannot be undone.`)) return;
+    try {
+      const cleanupError = await deleteProducts([p]);
+      toast(cleanupError ? `Product deleted, but its image could not be deleted: ${cleanupError.message}` : 'Product permanently deleted');
+      render();
+    } catch (error) { toast(error.message || 'Could not delete the product.'); }
+  },
+  cdelete: async el => {
+    const category = el.dataset.category, products = V.host._d.p.filter(p => p.category === category);
+    if (!products.length || !confirm(`Permanently delete category "${category}" and all ${products.length} products in it? Existing order history will be retained. This cannot be undone.`)) return;
+    try {
+      const cleanupError = await deleteProducts(products);
+      toast(cleanupError ? `Category and products deleted, but some product images could not be deleted: ${cleanupError.message}` : `Category "${category}" and its products permanently deleted`);
+      render();
+    } catch (error) { toast(error.message || 'Could not delete the category.'); }
+  },
 });
+async function deleteProducts(products) {
+  const { error } = await sb.from('products').delete().in('id', products.map(p => p.id));
+  if (error) throw error;
+  const paths = products.map(p => p.image_path).filter(path => path && !path.startsWith('site:') && !path.startsWith('http') && !path.startsWith('/'));
+  if (!paths.length) return null;
+  const { error: storageError } = await sb.storage.from('media').remove(paths);
+  return storageError;
+}
 document.addEventListener('submit', async e => {
-  if (e.target.id === 'setform') { e.preventDefault(); const r = await Promise.all([sb.from('settings').update({ value: +$('#s-fee').value }).eq('key', 'shipping_fee_kes'), sb.from('settings').update({ value: +$('#s-free').value }).eq('key', 'free_shipping_over_kes')]); toast(r.some(x => x.error) ? 'Could not save' : 'Saved'); }
+  if (e.target.id === 'setform') { e.preventDefault(); const r = await Promise.all([sb.from('settings').update({ value: +$('#s-fee').value }).eq('key', 'shipping_fee_kes'), sb.from('settings').update({ value: +$('#s-free').value }).eq('key', 'free_shipping_over_kes')]); toast(r.some(x => x.error) ? 'Could not save delivery settings.' : 'Delivery settings saved'); }
   if (e.target.id !== 'prodform') return; e.preventDefault();
   const p = AD.edit, err = $('#pferr'); err.textContent = '';
   try {
